@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ghibli Insights</title>
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Antique+Soft&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-dark: #1a1a1a;
+            --accent-gold: #a67b5b; /* 少し落ち着いた金色に変更 */
+            --glass-white: rgba(255, 255, 255, 0.92); /* 不透明度を上げてさらに見やすく */
+            --transition-speed: all 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        body {
+            margin: 0; padding: 0;
+            font-family: "Zen Antique Soft", serif;
+            color: var(--primary-dark);
+            background-color: #000;
+            overflow-x: hidden;
+        }
+
+        /* セクション設定 */
+        .section {
+            position: relative;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            padding: 100px 20px;
+        }
+
+        /* 【重要】背景画像レイヤー（ぼかし＆ズーム追加） */
+        .bg-layer {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            z-index: 1;
+            transform: scale(1.2);
+            /* ▼▼▼ ここがポイント！画像をぼかして見やすくする ▼▼▼ */
+            filter: blur(10px) brightness(0.8); 
+            transition: var(--transition-speed);
+        }
+
+        .visible .bg-layer { transform: scale(1.1); /* ズームの動きも少し穏やかに */ }
+
+        /* 画像の上の薄い黒い幕（調整済み） */
+        .overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.2); /* ぼかしがあるので薄めでOK */
+            z-index: 2;
+        }
+
+        /* 曇りガラス風カード（より白くハッキリと） */
+        .content-card {
+            position: relative; z-index: 3;
+            background: var(--glass-white);
+            /* 背景のぼかしと二重になるので、こちらのぼかしは少し弱める */
+            backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+            padding: 60px 45px;
+            max-width: 850px;
+            border-radius: 16px;
+            box-shadow: 0 30px 70px rgba(0,0,0,0.3);
+            opacity: 0; transform: translateY(40px);
+            transition: var(--transition-speed);
+        }
+
+        .visible .content-card { opacity: 1; transform: translateY(0); }
+
+        h1 { font-size: clamp(3rem, 10vw, 5.5rem); color: #fff; text-shadow: 0 10px 30px rgba(0,0,0,0.8); z-index: 3; text-align: center; margin: 0; letter-spacing: 0.1em; }
+        h2 { font-size: 2.6rem; margin-bottom: 40px; border-bottom: 3px solid var(--accent-gold); padding-bottom: 15px; text-align: center; }
+        h3 { color: var(--accent-gold); margin-top: 45px; font-size: 1.5rem; border-left: 4px solid var(--accent-gold); padding-left: 15px; font-weight: bold;}
+        p { line-height: 2.1; text-align: justify; font-size: 1.1rem; margin-bottom: 25px; }
+
+        /* LINE風チャット（調整済み） */
+        .chat-container { display: flex; flex-direction: column; gap: 25px; margin-top: 30px; }
+        .chat-row { display: flex; align-items: flex-start; }
+        
+        /* アイコン枠 */
+        .chat-icon { width: 60px; height: 60px; border-radius: 50%; overflow: hidden; margin-right: 15px; flex-shrink: 0; border: 2px solid #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.1); background: #ddd;}
+        .chat-icon img { width: 100%; height: 100%; object-fit: cover; }
+        
+        /* 吹き出し */
+        .chat-bubble { background: #fff; padding: 18px 22px; border-radius: 20px; position: relative; max-width: 75%; box-shadow: 0 2px 8px rgba(0,0,0,0.05); border: 1px solid #eee;}
+        .chat-bubble::before { content: ""; position: absolute; top: 18px; left: -10px; border-top: 10px solid transparent; border-bottom: 10px solid transparent; border-right: 10px solid #fff; }
+        .chat-bubble p { margin: 0; font-size: 1.05rem; line-height: 1.6; text-align: left; }
+
+        /* クイズエリア */
+        #quiz-section { background: #111; color: #ddd; padding: 120px 20px; text-align: center; z-index: 10; position: relative; }
+        .quiz-box { background: var(--glass-white); color: var(--primary-dark); max-width: 700px; margin: 0 auto; padding: 40px; border-radius: 20px; display: none; backdrop-filter: blur(10px); }
+        .quiz-box.active { display: block; animation: fadeIn 0.5s; }
+        .opt-btn { display: block; width: 100%; padding: 16px; margin: 10px 0; background: #fff; border: 1px solid #ccc; cursor: pointer; font-family: inherit; font-size: 1.1rem; border-radius: 12px; transition: 0.2s; font-weight: bold; color: #555;}
+        .opt-btn:hover { background: #f0f0f0; border-color: var(--accent-gold); color: var(--accent-gold); }
+        .btn-correct { background-color: #d4edda !important; border-color: #28a745 !important; color: #155724 !important; }
+        .btn-wrong { background-color: #f8d7da !important; border-color: #dc3545 !important; color: #721c24 !important;}
+
+        #btn-top { position: fixed; top: -100px; right: 30px; width: 60px; height: 60px; background: rgba(0,0,0,0.8); color: #fff; border: none; border-radius: 50%; cursor: pointer; z-index: 1000; font-size: 24px; transition: 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        #btn-top.show { top: 30px; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+    <div id="hero" class="section">
+        <div class="bg-layer" style="background-image: url('https://www.ghibli.jp/gallery/totoro012.jpg'); filter: brightness(0.7);"></div>
+        <h1>Ghibli Insights</h1>
+    </div>
+
+    <div class="section">
+        <div class="bg-layer" style="background-image: url('https://www.ghibli.jp/gallery/mononoke036.jpg');"></div>
+        <div class="overlay"></div>
+        <div class="content-card">
+            <h2>１位　もののけ姫</h2>
+            <h3>あらすじ</h3>
+            <p>村を襲ったタタリ神を倒し、死の呪いを受けた少年アシタカ。呪いを解く鍵を求め、西の地へと旅立ちます。そこで出会ったのは、森を削り鉄を作る「タタラ場」の人間たちと、山犬に育てられた少女サン。自然と人間の壮絶な対立の中で、アシタカは共生の道を模索します。</p>
+            <h3>制作秘話</h3>
+            <p>構想16年。宮崎駿監督が「引退」を覚悟して挑んだ超大作です。当時のアニメーションとしては異例の14万枚ものセル画を使用し、監督自身が腱鞘炎になりながらも、ほぼ全てのカットの修正を自ら手がけました。</p>
+            
+            <h3>見た人の感想</h3>
+            <div class="chat-container">
+                <div class="chat-row">
+                    <div class="chat-icon"><img src="https://i.pravatar.cc/150?img=11" alt="男性"></div>
+                    <div class="chat-bubble"><p>大人になって観ると、正義と悪の区別がつかない現実の厳しさを感じます。アシタカの強さが憧れです。</p></div>
+                </div>
+                <div class="chat-row">
+                    <div class="chat-icon"><img src="https://i.pravatar.cc/150?img=42" alt="女性"></div>
+                    <div class="chat-bubble"><p>ラストシーン、サンが「森で生きる」と決めたところに涙。安易なハッピーエンドじゃないのが最高にジブリらしい。</p></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="bg-layer" style="background-image: url('https://www.ghibli.jp/gallery/chihiro043.jpg');"></div>
+        <div class="overlay"></div>
+        <div class="content-card">
+            <h2>２位　千と千尋の神隠し</h2>
+            <h3>あらすじ</h3>
+            <p>不思議な町へ迷い込み、豚に変えられた両親。10歳の少女・千尋は、魔女・湯婆婆が支配する「油屋」で名前を奪われ働くことに。出会いや困難を通じ、現代っ子の千尋が生きる力を取り戻していく物語です。</p>
+            <h3>制作秘話</h3>
+            <p>監督の友人の娘さんをモデルに制作。「スーパーパワーがなくても、普通の女の子が現実で生きていく力を描きたい」という思いが込められています。また、カオナシは当初、通行人の一人に過ぎないキャラでした。</p>
+            <h3>見た人の感想</h3>
+            <div class="chat-container">
+                <div class="chat-row">
+                    <div class="chat-icon"><img src="https://i.pravatar.cc/150?img=35" alt="女性"></div>
+                    <div class="chat-bubble"><p>千尋がどんどんたくましくなる姿に勇気をもらいます！あと、ハク様がとにかくイケメンすぎて困る（笑）</p></div>
+                </div>
+                <div class="chat-row">
+                    <div class="chat-icon"><img src="https://i.pravatar.cc/150?img=69" alt="男性"></div>
+                    <div class="chat-bubble"><p>カオナシの孤独さに、現代人の寂しさを感じてグッときた。電車に乗るシーンの静けさが一番好きです。</p></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="bg-layer" style="background-image: url('https://www.ghibli.jp/gallery/laputa048.jpg');"></div>
+        <div class="overlay"></div>
+        <div class="content-card">
+            <h2>３位　天空の城ラピュタ</h2>
+            <h3>あらすじ</h3>
+            <p>空から降ってきた少女シータと、彼女を助けた少年パズー。二人は伝説の浮遊都市「ラピュタ」を目指し、飛行石を狙う軍や空賊ドーラ一家との大冒険を繰り広げます。そこには失われた超古代文明の秘密が眠っていました。</p>
+            <h3>制作秘話</h3>
+            <p>ジブリ設立第1作目。監督は「見終わった後に子供たちが外へ飛び出したくなるような映画」を目指しました。炭鉱の町はイギリスのウェールズ地方をモデルにしており、実際の廃坑をロケハンして描かれました。</p>
+            <h3>見た人の感想</h3>
+            <div class="chat-container">
+                <div class="chat-row">
+                    <div class="chat-icon"><img src="https://i.pravatar.cc/150?img=59" alt="男性"></div>
+                    <div class="chat-bubble"><p>パズーの行動力がハンパない！ドーラ一家との共闘もワクワクするし、王道の冒険活劇として完璧だと思う。</p></div>
+                </div>
+                <div class="chat-row">
+                    <div class="chat-icon"><img src="https://i.pravatar.cc/150?img=23" alt="女性"></div>
+                    <div class="chat-bubble"><p>「土を離れては生きられない」という言葉が、今の時代にこそ響きます。最後、城が空へ消えていく姿が美しい。</p></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="quiz-section">
+        <h2>🎬 QUIZ CHALLENGE</h2>
+        <div id="quiz-container"></div>
+        <div id="quiz-final" style="display:none; font-size: 2rem;"></div>
+    </div>
+
+    <button id="btn-top" onclick="window.scrollTo({top:0, behavior:'smooth'})">▲</button>
+
+    <script>
+        // スクロール演出
+        const obs = new IntersectionObserver((es) => {
+            es.forEach(e => { if(e.isIntersecting) e.target.classList.add('visible'); });
+        }, { threshold: 0.2 });
+        document.querySelectorAll('.section').forEach(s => obs.observe(s));
+
+        window.addEventListener('scroll', () => {
+            const b = document.getElementById('btn-top');
+            (window.scrollY > 800) ? b.classList.add('show') : b.classList.remove('show');
+        });
+
+        // クイズ
+        const quizData = [
+            { q: "『もののけ姫』の制作に費やされた構想期間は？", a: ["5年", "10年", "16年", "20年"], c: 2 },
+            { q: "千と千尋で、カオナシは当初どんな役だった？", a: ["重要な敵", "通行人の一人", "ハクの弟", "油屋の店主"], c: 1 },
+            { q: "ラピュタのロケハンで訪れた国はどこ？", a: ["フランス", "イギリス", "ドイツ", "イタリア"], c: 1 },
+            { q: "『もののけ姫』で使用された作画枚数は約何万枚？", a: ["5万枚", "10万枚", "14万枚", "20万枚"], c: 2 },
+            { q: "千と千尋の物語は、誰のために作られた？", a: ["全ての大人", "監督の友人の娘", "世界中の子供", "動物たち"], c: 1 },
+            { q: "ラピュタの劇中で、人間はどこから離れては生きられないと言われた？", a: ["空", "海", "土", "機械"], c: 2 },
+            { q: "もののけ姫のキャッチコピーは？", a: ["飛べ。", "生きろ。", "愛せ。", "守れ。"], c: 1 },
+            { q: "千尋が油屋で失ったものは？", a: ["声", "記憶", "名前", "勇気"], c: 2 },
+            { q: "パズーの職業（見習い）は何？", a: ["空賊", "機械工", "炭鉱夫", "料理人"], c: 1 },
+            { q: "ジブリ設立第1作目の映画は？", a: ["トトロ", "ナウシカ", "ラピュタ", "もののけ姫"], c: 2 }
+        ];
+
+        let cur = 0, score = 0;
+        function renderQuiz() {
+            const container = document.getElementById('quiz-container');
+            container.innerHTML = "";
+            if(cur < quizData.length) {
+                const d = quizData[cur];
+                const box = document.createElement('div');
+                box.className = "quiz-box active";
+                let btns = d.a.map((opt, i) => `<button class="opt-btn" id="q-${i}" onclick="ans(this, ${i})">${opt}</button>`).join('');
+                box.innerHTML = `<p style="color:#888; margin-bottom:10px;">Question ${cur+1}/10</p><p style="font-size:1.3rem; font-weight:bold; margin-bottom:25px; line-height:1.4;">${d.q}</p>${btns}`;
+                container.appendChild(box);
+            } else {
+                document.getElementById('quiz-final').style.display = "block";
+                document.getElementById('quiz-final').innerHTML = `ALL DONE!<br>Score: ${score} / 10`;
+            }
+        }
+
+        function ans(btn, idx) {
+            const correct = quizData[cur].c;
+            document.querySelectorAll('.opt-btn').forEach(b => b.disabled = true);
+            if(idx === correct) {
+                btn.classList.add('btn-correct'); btn.innerHTML += " ⭕"; score++;
+            } else {
+                btn.classList.add('btn-wrong'); btn.innerHTML += " ❌";
+                document.getElementById(`q-${correct}`).classList.add('btn-correct'); document.getElementById(`q-${correct}`).innerHTML += " ⭕";
+            }
+            setTimeout(() => { cur++; renderQuiz(); }, 1000);
+        }
+        renderQuiz();
+    </script>
+</body>
+</html>
